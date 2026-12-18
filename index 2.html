@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#25202b">
+<title>JUST DOKI DOKI</title>
+<style>
+:root{color-scheme:dark;--pink:#d99bb8;--panel:#302a38;--muted:#c7bcca}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#51445b,#211e29 70%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;justify-content:center;padding:22px}
+main{width:min(960px,100%);display:flex;flex-direction:column;gap:16px}
+header{text-align:center}
+h1{font-family:Georgia,serif;letter-spacing:3px;margin:5px 0;font-size:clamp(25px,5vw,42px)}
+header p{margin:5px;color:var(--muted)}
+.panel{background:#302a38eF;border:1px solid #71647a;border-radius:16px;padding:14px;box-shadow:0 12px 35px #0005}
+.choices,.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}
+button{border:1px solid #88768f;border-radius:10px;background:#453b4d;color:white;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer}
+button:hover{filter:brightness(1.18)}
+button.active{background:#a46e9c;border-color:#e4b4d8}
+canvas{display:block;width:100%;height:auto;border-radius:11px;border:1px solid #827486;background:#aaa}
+.slider-head{display:flex;justify-content:space-between;align-items:center;margin:13px 2px 8px}
+input[type=range]{width:100%;accent-color:#d99bb8}
+.note{text-align:center;color:var(--muted);font-size:13px;margin:2px}
+footer{text-align:center;color:#bcb2c3;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>JUST DOKI DOKI</h1>
+<p>Escolha uma Doki e aumente a corrupção...</p>
+</header>
+<section class="panel">
+<div class="choices" id="choices">
+<button class="active" data-character="sayori">Sayori</button>
+<button data-character="natsuki">Natsuki</button>
+<button data-character="yuri">Yuri</button>
+<button data-character="monika">Monika</button>
+</div>
+</section>
+<canvas id="screen" width="800" height="600" aria-label="Tela do minigame JUST DOKI DOKI"></canvas>
+<section class="panel">
+<div class="slider-head"><label for="corruption">Corrupção</label><strong id="percent">0%</strong></div>
+<input id="corruption" type="range" min="0" max="100" value="0">
+<div class="actions" style="margin-top:13px">
+<button id="reset">↻ Reiniciar</button>
+<button id="max">JUST 100%</button>
+</div>
+</section>
+<p class="note">No nível máximo, o personagem inteiro desaparece — sem cabelo fantasma. ✌️</p>
+<footer>Fan-made minigame inspirado em Doki Doki Literature Club.</footer>
+</main>
+<script>
+(() => {
+const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
+const layer=document.createElement('canvas');layer.width=800;layer.height=600;
+const s=layer.getContext('2d');
+const slider=document.getElementById('corruption'),percent=document.getElementById('percent');
+let character='sayori',level=0;
+const palettes={
+ sayori:{hair:'#d98265',shade:'#a9564c',eye:'#568e91'},
+ natsuki:{hair:'#ed9bb9',shade:'#bd688b',eye:'#a45d7c'},
+ yuri:{hair:'#76518d',shade:'#49345e',eye:'#9668a7'},
+ monika:{hair:'#a16a40',shade:'#69442d',eye:'#4e9872'}
+};
+function ellipse(c,x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()}
+function polygon(c,points,color){c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=color;c.fill()}
+function line(c,points,color,width=3){c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.stroke()}
+function drawBackground(){
+ const b=ctx.createLinearGradient(0,0,0,600);b.addColorStop(0,'#b9d1df');b.addColorStop(1,'#f0d9df');
+ ctx.fillStyle=b;ctx.fillRect(0,0,800,600);ctx.fillStyle='#e5d4c7';ctx.fillRect(0,350,800,250);
+ for(let x=35;x<800;x+=155){ctx.fillStyle='#d7e7ed';ctx.fillRect(x,55,112,225);ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.strokeRect(x,55,112,225);line(ctx,[[x+56,55],[x+56,280]],'#fff',5)}
+ ctx.fillStyle='#b69b8c';ctx.fillRect(0,345,800,9);
+}
+function drawSprite(){
+ const p=palettes[character],short=character==='sayori'||character==='natsuki';
+ // Cabelo atrás da cabeça
+ if(short){ellipse(s,400,235,111,140,p.shade);ellipse(s,400,245,104,132,p.hair)}
+ else{
+  polygon(s,[[292,205],[305,88],[365,48],[435,48],[495,94],[510,210],[526,465],[483,490],[464,300],[337,300],[316,490],[272,465]],p.shade);
+  polygon(s,[[307,190],[321,91],[374,57],[431,57],[482,105],[493,230],[478,400],[453,465],[454,260],[345,260],[343,465],[313,400]],p.hair);
+  line(s,[[316,200],[306,320],[293,432]],p.shade,5);line(s,[[484,200],[496,320],[508,432]],p.shade,5);
+ }
+ // Uniforme
+ polygon(s,[[275,600],[300,449],[352,410],[448,410],[500,449],[525,600]],'#f3edf0');
+ polygon(s,[[330,420],[400,462],[470,420],[495,600],[305,600]],'#303b55');
+ polygon(s,[[380,440],[400,475],[420,440],[410,520],[390,520]],'#ad485c');
+ // Pescoço e rosto
+ s.fillStyle='#eebfae';s.fillRect(377,350,46,77);ellipse(s,400,245,82,105,'#f5cfbd');
+ ellipse(s,319,250,13,22,'#efc1b1');ellipse(s,481,250,13,22,'#efc1b1');
+ s.globalAlpha=.16;ellipse(s,400,333,43,12,'#a85e62');s.globalAlpha=1;
+ // Franja em mechas sobrepostas
+ polygon(s,[[319,218],[310,139],[334,91],[365,78],[383,112],[397,155],[374,191],[354,218]],p.hair);
+ polygon(s,[[350,190],[347,112],[376,72],[407,91],[415,137],[400,184],[383,207]],p.hair);
+ polygon(s,[[391,185],[407,95],[440,83],[469,112],[484,166],[467,218],[445,193],[429,164]],p.hair);
+ polygon(s,[[439,196],[464,129],[486,145],[484,218],[466,236]],p.hair);
+ line(s,[[333,120],[346,158],[345,190]],'#f5c6d2',3);line(s,[[371,94],[380,139],[372,174]],p.shade,3);
+ line(s,[[421,105],[419,151],[407,179]],'#f1c0cb',3);line(s,[[459,115],[452,158],[438,187]],p.shade,3);
+ if(short){
+  polygon(s,[[316,185],[296,229],[301,302],[322,340],[341,311],[333,247]],p.hair);
+  polygon(s,[[484,185],[504,229],[499,302],[478,340],[459,311],[467,247]],p.hair);
+  line(s,[[307,238],[319,282],[328,316]],p.shade,3);line(s,[[493,238],[481,282],[472,316]],p.shade,3);
+ }
+ // Olhos
+ for(const x of [365,435]){
+  ellipse(s,x,254,18,22,'#fff');ellipse(s,x,256,11,16,p.eye);ellipse(s,x,259,5,10,'#29232f');
+  ellipse(s,x-3,249,4,5,'#fff');ellipse(s,x+4,264,2,3,'#fff');
+  line(s,[[x-18,245],[x-9,236],[x+1,235],[x+14,241]],'#553b45',3);
+ }
+ line(s,[[350,222],[367,219]],'#79524c',2);line(s,[[425,219],[448,222]],'#79524c',2);
+ line(s,[[400,266],[396,278]],'#d39b8b',2);line(s,[[388,302],[400,307],[412,302]],'#a95e67',2);
+ ellipse(s,350,286,15,7,'#eaa3a0');ellipse(s,450,286,15,7,'#eaa3a0');
+ // Acessórios característicos
+ if(character==='natsuki'){
+  for(const x of [306,494]){polygon(s,[[x,203],[x-24,187],[x-20,216],[x-6,212],[x+17,230],[x+20,197]],'#b8324b');ellipse(s,x,210,5,6,'#f5d1d6')}
+  polygon(s,[[305,221],[282,246],[292,274],[315,260]],p.hair);polygon(s,[[495,221],[518,246],[508,274],[485,260]],p.hair);
+ }
+ if(character==='sayori'){
+  polygon(s,[[383,91],[355,65],[369,105]],'#ad3443');polygon(s,[[410,91],[444,61],[432,105]],'#ad3443');ellipse(s,397,94,8,8,'#e9a5a4');
+ }
+ if(character==='monika'){polygon(s,[[454,100],[481,76],[492,114],[470,132]],'#eee9dc');ellipse(s,469,119,6,7,'#d8cfc1')}
+ if(character==='yuri')line(s,[[481,270],[483,350],[470,430]],'#aa91b8',3);
+}
+function render(){
+ ctx.clearRect(0,0,800,600);drawBackground();
+ s.clearRect(0,0,800,600);drawSprite();
+ // O sprite completo usa uma única transparência, incluindo o cabelo.
+ if(level<100){ctx.save();ctx.globalAlpha=1-level/100;ctx.drawImage(layer,0,0);ctx.restore()}
+ else{ctx.fillStyle='#929292';ctx.fillRect(0,0,800,600)}
+ if(level>0){
+  ctx.save();ctx.globalAlpha=level/100;
+  for(let i=0;i<level*1.4;i++){ctx.fillStyle=i%3?'#eee':'#444';ctx.globalAlpha=level/100*(.08+Math.random()*.2);ctx.fillRect(Math.random()*800,Math.random()*600,Math.random()*600,1+Math.random()*5)}
+  ctx.restore();
+ }
+ if(level>12){
+  ctx.save();ctx.textAlign='center';ctx.font='bold 33px Georgia';
+  for(let i=0;i<Math.floor(level/5);i++){ctx.globalAlpha=.35+Math.random()*.6;ctx.fillStyle=i%2?'#fff':'#282828';ctx.fillText('JUST '+character.toUpperCase(),(i*139+60)%800,(i*71+60)%600)}
+  ctx.restore();
+ }
+ if(level===100){
+  ctx.save();ctx.textAlign='center';ctx.font='bold 34px Georgia';ctx.fillStyle='#eee';
+  for(let i=0;i<14;i++)ctx.fillText('JUST '+character.toUpperCase(),(i*173+60)%800,(i*47+40)%600);
+  ctx.restore();
+ }
+}
+function setLevel(n){level=Number(n);slider.value=level;percent.textContent=level+'%';render()}
+document.querySelectorAll('[data-character]').forEach(btn=>btn.addEventListener('click',()=>{
+ character=btn.dataset.character;document.querySelectorAll('[data-character]').forEach(b=>b.classList.toggle('active',b===btn));render();
+}));
+slider.addEventListener('input',()=>setLevel(slider.value));
+document.getElementById('reset').addEventListener('click',()=>setLevel(0));
+document.getElementById('max').addEventListener('click',()=>setLevel(100));
+render();
+})();
+</script>
+</body>
+</html>
